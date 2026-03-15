@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Mi libreta personal</title>
-    <!-- Librerías para exportación -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
     <style>
@@ -19,7 +18,8 @@
             --ui-bg: rgba(255, 255, 255, 0.95);
             --sidebar-width: 280px;
             --line-height: 30px; 
-            --margin-red: #ffcfcf;
+            --margin-red: #ff8a8a;
+            --left-margin-width: 80px;
         }
 
         body.dark-mode {
@@ -31,7 +31,7 @@
             --border-color: #334155;
             --grid-color: rgba(255, 255, 255, 0.1);
             --ui-bg: rgba(30, 41, 59, 0.95);
-            --margin-red: #632c2c;
+            --margin-red: #8b0000;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -63,55 +63,34 @@
             align-items: center;
             background: var(--bg-color);
             cursor: pointer;
+            transition: background 0.2s;
         }
         .sidebar-header:hover { background: var(--border-color); }
+        
         .notebook-list { flex: 1; overflow-y: auto; padding: 0.5rem; }
-        .notebook-item {
-            margin-bottom: 0.5rem;
-            border-radius: 0.5rem;
-            overflow: hidden;
-            border: 1px solid transparent;
-        }
+        .notebook-item { margin-bottom: 0.5rem; border-radius: 0.5rem; overflow: hidden; border: 1px solid transparent; }
         .notebook-item.active { border-color: var(--accent-color); background: rgba(37, 99, 235, 0.05); }
-        .notebook-row {
-            padding: 0.75rem;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 600;
-        }
+        .notebook-row { padding: 0.75rem; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: 600; }
         .notebook-color-dot { width: 12px; height: 12px; border-radius: 50%; }
         .pages-list { padding: 0 0.5rem 0.5rem 2rem; }
-        .page-item {
-            padding: 0.5rem;
-            cursor: pointer;
-            border-radius: 0.4rem;
-            font-size: 0.9rem;
-            margin: 2px 0;
-        }
-        .page-item:hover { background: var(--bg-color); }
+        .page-item { padding: 0.5rem; cursor: pointer; border-radius: 0.4rem; font-size: 0.9rem; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .page-item.active { background: var(--accent-color); color: white; }
 
-        /* --- Grid View --- */
+        /* --- Grid View (Cuadernos) --- */
         #notebook-grid-view {
             display: none;
-            position: absolute;
+            position: fixed;
             inset: 0;
             background: var(--bg-color);
             z-index: 2000;
             padding: 2rem;
             overflow-y: auto;
         }
-        .grid-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-        .grid-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 1.5rem;
-        }
+        .grid-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; border-bottom: 2px solid var(--border-color); padding-bottom: 1rem; }
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2rem; }
         .grid-item {
             background: var(--sidebar-bg);
-            border: 1px solid var(--border-color);
+            border: 2px solid var(--border-color);
             border-radius: 1rem;
             padding: 1.5rem;
             text-align: center;
@@ -120,12 +99,17 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
+            position: relative;
         }
-        .grid-item:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
-        .grid-icon { font-size: 3rem; }
+        .grid-item:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); border-color: var(--accent-color); }
+        .grid-icon { font-size: 4rem; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.1)); }
+        .grid-title { font-weight: bold; font-size: 1.1rem; color: var(--text-color); }
+        .grid-actions { display: flex; gap: 5px; margin-top: 10px; }
+        .btn-mini { padding: 4px 8px; font-size: 0.7rem; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-color); cursor: pointer; }
+        .btn-mini:hover { background: var(--accent-color); color: white; }
 
-        /* --- Editor --- */
+        /* --- Editor Layout --- */
         #main-container { flex: 1; display: flex; flex-direction: column; position: relative; }
         header { background: var(--ui-bg); border-bottom: 1px solid var(--border-color); padding: 0.5rem 1rem; z-index: 500; }
         .toolbar-row { display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; flex-wrap: wrap; }
@@ -133,7 +117,7 @@
 
         #page-title-input {
             width: 100%;
-            padding: 1rem 3rem;
+            padding: 1rem 3rem 1rem calc(var(--left-margin-width) + 1rem);
             font-size: 2rem;
             font-weight: bold;
             border: none;
@@ -145,12 +129,11 @@
 
         #editor-container { flex: 1; position: relative; background-color: var(--paper-color); overflow: hidden; }
         
-        /* Tipos de Fondos */
         .bg-white { background: var(--paper-color); }
         .bg-lines { 
             background: var(--paper-color); 
             background-image: 
-                linear-gradient(90deg, transparent 79px, var(--margin-red) 79px, var(--margin-red) 81px, transparent 81px),
+                linear-gradient(90deg, transparent calc(var(--left-margin-width) - 1px), var(--margin-red) calc(var(--left-margin-width) - 1px), var(--margin-red) calc(var(--left-margin-width) + 1px), transparent calc(var(--left-margin-width) + 1px)),
                 linear-gradient(var(--grid-color) 1px, transparent 1px); 
             background-size: 100% 100%, 100% var(--line-height); 
             background-attachment: local;
@@ -158,17 +141,20 @@
         .bg-grid { 
             background: var(--paper-color); 
             background-image: 
+                linear-gradient(90deg, transparent calc(var(--left-margin-width) - 1px), var(--margin-red) calc(var(--left-margin-width) - 1px), var(--margin-red) calc(var(--left-margin-width) + 1px), transparent calc(var(--left-margin-width) + 1px)),
                 linear-gradient(var(--grid-color) 1px, transparent 1px), 
                 linear-gradient(90deg, var(--grid-color) 1px, transparent 1px); 
-            background-size: 30px 30px; 
+            background-size: 100% 100%, 30px 30px, 30px 30px; 
             background-attachment: local;
         }
 
-        canvas { position: absolute; top: 0; left: 0; touch-action: none; z-index: 5; }
+        canvas { position: absolute; top: 0; left: 0; touch-action: none; z-index: 5; pointer-events: none; }
+        body.mode-hand canvas { pointer-events: auto; z-index: 20; }
+
         #rich-text-editor {
             position: absolute;
             inset: 0;
-            padding: 0 3rem 100px 3rem;
+            padding: 0 3rem 100px calc(var(--left-margin-width) + 1rem);
             z-index: 10;
             outline: none;
             overflow-y: auto;
@@ -176,20 +162,13 @@
             line-height: var(--line-height);
             word-wrap: break-word;
         }
+        body.mode-hand #rich-text-editor { user-select: none; pointer-events: none; }
 
-        /* --- Tareas --- */
-        .task-container {
-            border: 2px solid var(--accent-color);
-            border-radius: 8px;
-            padding: 15px;
-            margin: 15px 0;
-            background: rgba(37, 99, 235, 0.03);
-            display: block;
-        }
+        /* Tareas */
+        .task-container { border: 2px solid var(--accent-color); border-radius: 8px; padding: 15px; margin: 15px 0; background: rgba(37, 99, 235, 0.03); }
         .task-list-item { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0; }
         .task-checkbox { width: 20px; height: 20px; margin-top: 5px; cursor: pointer; flex-shrink: 0; }
         .task-text { flex: 1; outline: none; min-height: 24px; color: var(--text-color); }
-        .task-text:empty::before { content: 'Nueva tarea...'; color: #999; pointer-events: none; }
 
         button, select, .btn-label {
             padding: 0.4rem 0.6rem;
@@ -201,31 +180,34 @@
             font-size: 0.85rem;
             display: flex; align-items: center; gap: 0.3rem;
         }
-        button:hover { background: var(--bg-color); }
         button.active { background: var(--accent-color); color: white; border-color: var(--accent-color); }
         .btn-save { background: #10b981; color: white; border-color: #059669; font-weight: bold; }
         
         footer { padding: 0.5rem; background: var(--sidebar-bg); border-top: 1px solid var(--border-color); font-size: 0.7rem; text-align: center; }
         .hidden { display: none; }
-        #pdf-loading { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: white; padding: 20px; border-radius: 10px; z-index: 9999; display: none; }
+        
+        #pdf-status { position: fixed; top: 20px; right: 20px; background: #2563eb; color: white; padding: 10px 20px; border-radius: 8px; z-index: 3000; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
     </style>
 </head>
-<body>
+<body class="mode-keyboard">
 
-    <div id="pdf-loading">Procesando...</div>
+    <div id="pdf-status">Generando PDF...</div>
 
-    <!-- Vista de Cuadernos -->
+    <!-- Vista de Cuadernos (Icons View) -->
     <div id="notebook-grid-view">
         <div class="grid-header">
             <h1>Mis Cuadernos</h1>
-            <button onclick="app.closeGridView()">Cerrar ✖</button>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="app.addNotebook()" style="background: var(--accent-color); color: white;">+ Nuevo Cuaderno</button>
+                <button onclick="app.closeGridView()">Cerrar ✖</button>
+            </div>
         </div>
         <div id="grid-container" class="grid-container"></div>
     </div>
 
     <aside id="sidebar">
         <div class="sidebar-header" onclick="app.openGridView()">
-            <span>📚 Cuadernos</span>
+            <span>📔 Cuadernos</span>
             <button onclick="event.stopPropagation(); app.addNotebook()">+</button>
         </div>
         <div id="notebook-list" class="notebook-list"></div>
@@ -234,6 +216,11 @@
     <main id="main-container">
         <header>
             <div class="toolbar-row">
+                <button id="btn-mode-keyboard" class="active" onclick="app.setWriteMode('keyboard')">⌨️ Teclado</button>
+                <button id="btn-mode-hand" onclick="app.setWriteMode('hand')">✍️ Mano</button>
+                
+                <div class="divider"></div>
+                
                 <button id="tool-draw" class="active" onclick="app.setTool('draw')">✏️</button>
                 <button id="tool-erase" onclick="app.setTool('erase')">🧽</button>
                 <input type="color" id="stroke-color" onchange="app.updateStroke()" value="#2563eb">
@@ -248,13 +235,13 @@
                 <button onclick="app.exec('bold')"><b>B</b></button>
                 <button onclick="app.exec('italic')"><i>I</i></button>
                 <button onclick="app.exec('underline')"><u>U</u></button>
-                <button onclick="app.insertTaskBox()" title="Cuadro de tareas">☑️ Tareas</button>
+                <button onclick="app.insertTaskBox()">☑️ Tareas</button>
                 <button onclick="app.cycleBackground()">🖼️ Fondo</button>
 
                 <div class="divider"></div>
 
-                <button onclick="app.toggleDarkMode()">🌓 Modo</button>
-                <button class="btn-save" onclick="app.manualSave()">💾 Guardar</button>
+                <button onclick="app.toggleDarkMode()">🌓</button>
+                <button class="btn-save" onclick="app.manualSave()">💾</button>
             </div>
 
             <div class="toolbar-row">
@@ -264,14 +251,21 @@
                 <div class="divider"></div>
                 
                 <button onclick="app.addPage()">📄 + Página</button>
-                <button onclick="app.exportWord()">📝 Word</button>
-                <button onclick="app.exportPDF()">📄 PDF</button>
+                
+                <div class="export-group">
+                    <select onchange="if(this.value) app.handleExport(this.value); this.value='';" style="background: #6366f1; color: white;">
+                        <option value="">📤 Exportar...</option>
+                        <option value="pdf">Como PDF (Página)</option>
+                        <option value="word">Como Word (Página)</option>
+                    </select>
+                </div>
+
                 <button onclick="app.sendEmail()">📧 Email</button>
                 <button onclick="app.clearCurrentPage()" style="color: #ef4444;">🗑️</button>
             </div>
         </header>
 
-        <input type="text" id="page-title-input" placeholder="Título de la nota..." oninput="app.updatePageTitle(this.value)">
+        <input type="text" id="page-title-input" placeholder="Título..." oninput="app.updatePageTitle(this.value)">
 
         <div id="editor-container" class="bg-lines">
             <canvas id="main-canvas"></canvas>
@@ -296,6 +290,7 @@
             tool: 'draw',
             stroke: { color: '#2563eb', width: 5 },
             backgrounds: ['bg-white', 'bg-lines', 'bg-grid'],
+            writeMode: 'keyboard',
 
             init() {
                 const saved = localStorage.getItem('mi_libreta_v2');
@@ -324,27 +319,147 @@
                 window.addEventListener('resize', () => this.resizeCanvas());
             },
 
-            // --- FONDOS ---
-            cycleBackground() {
-                const container = document.getElementById('editor-container');
-                let current = this.backgrounds.findIndex(b => container.classList.contains(b));
-                container.classList.remove(...this.backgrounds);
-                let next = (current + 1) % this.backgrounds.length;
-                container.classList.add(this.backgrounds[next]);
-                this.saveData();
+            // --- VISTA DE CUADERNOS (ICONOS) ---
+            openGridView() {
+                const grid = document.getElementById('notebook-grid-view');
+                const container = document.getElementById('grid-container');
+                container.innerHTML = '';
+                
+                this.db.notebooks.forEach((nb, idx) => {
+                    const item = document.createElement('div');
+                    item.className = 'grid-item';
+                    item.innerHTML = `
+                        <div class="grid-icon" style="color: ${nb.color}">📔</div>
+                        <div class="grid-title">${nb.title}</div>
+                        <div class="grid-actions">
+                            <button class="btn-mini" onclick="event.stopPropagation(); app.exportFullNotebook(${idx})">📄 Exportar PDF</button>
+                            <button class="btn-mini" onclick="event.stopPropagation(); app.deleteNotebook(${idx})">🗑️</button>
+                        </div>
+                    `;
+                    item.onclick = () => { this.selectNB(idx); this.closeGridView(); };
+                    container.appendChild(item);
+                });
+                
+                grid.style.display = 'block';
             },
 
-            // --- TAREAS PERFECCIONADAS ---
+            closeGridView() { document.getElementById('notebook-grid-view').style.display = 'none'; },
+
+            // --- EXPORTAR CUADERNO COMPLETO ---
+            async exportFullNotebook(idx) {
+                const status = document.getElementById('pdf-status');
+                status.style.display = 'block';
+                status.innerText = "Preparando cuaderno completo...";
+                
+                const nb = this.db.notebooks[idx];
+                const finalWrapper = document.createElement('div');
+                finalWrapper.style.backgroundColor = '#ffffff';
+                finalWrapper.style.color = '#000000';
+
+                for (let pIdx = 0; pIdx < nb.pages.length; pIdx++) {
+                    const page = nb.pages[pIdx];
+                    const pageEl = document.createElement('div');
+                    pageEl.style.position = 'relative';
+                    pageEl.style.width = '800px';
+                    pageEl.style.minHeight = '1100px';
+                    pageEl.style.padding = '50px 50px 50px 100px';
+                    pageEl.style.pageBreakAfter = 'always';
+                    pageEl.style.borderBottom = '1px solid #eee';
+
+                    const title = document.createElement('h1');
+                    title.innerText = page.title || `Página ${pIdx + 1}`;
+                    title.style.marginBottom = '20px';
+                    pageEl.appendChild(title);
+
+                    const content = document.createElement('div');
+                    content.innerHTML = page.text;
+                    pageEl.appendChild(content);
+
+                    if (page.canvas && page.canvas.length > 100) {
+                        const img = document.createElement('img');
+                        img.src = page.canvas;
+                        img.style.position = 'absolute';
+                        img.style.top = '0';
+                        img.style.left = '0';
+                        img.style.width = '100%';
+                        img.style.height = '100%';
+                        img.style.pointerEvents = 'none';
+                        pageEl.appendChild(img);
+                    }
+
+                    finalWrapper.appendChild(pageEl);
+                }
+
+                const opt = {
+                    margin: 0,
+                    filename: `${nb.title}_Completo.pdf`,
+                    image: { type: 'jpeg', quality: 0.95 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+                };
+
+                try {
+                    await html2pdf().from(finalWrapper).set(opt).save();
+                    status.innerText = "¡Exportado con éxito!";
+                } catch (e) {
+                    status.innerText = "Error al exportar.";
+                }
+                
+                setTimeout(() => status.style.display = 'none', 2000);
+            },
+
+            // --- LÓGICA DE CUADERNOS ---
+            addNotebook() {
+                const name = prompt("Nombre del cuaderno:");
+                if (!name) return;
+                const color = prompt("Color hexadecimal o nombre (ej: #ff0000, blue):", "#2563eb") || "#2563eb";
+                
+                this.db.notebooks.push({
+                    id: Date.now(),
+                    title: name,
+                    color: color,
+                    pages: [{ id: Date.now(), title: 'Página 1', text: '', canvas: '', bg: 'bg-lines' }]
+                });
+                this.saveData();
+                this.renderSidebar();
+                if (document.getElementById('notebook-grid-view').style.display === 'block') {
+                    this.openGridView();
+                }
+            },
+
+            deleteNotebook(idx) {
+                if (this.db.notebooks.length <= 1) return alert("Debes tener al menos un cuaderno.");
+                if (confirm(`¿Borrar el cuaderno "${this.db.notebooks[idx].title}" y todas sus páginas?`)) {
+                    this.db.notebooks.splice(idx, 1);
+                    this.currentNotebook = 0;
+                    this.currentPage = 0;
+                    this.saveData();
+                    this.renderSidebar();
+                    this.openGridView();
+                    this.loadPage();
+                }
+            },
+
+            // --- MODO ESCRITURA ---
+            setWriteMode(mode) {
+                this.writeMode = mode;
+                document.body.className = (this.db.darkMode ? 'dark-mode ' : '') + 'mode-' + mode;
+                document.getElementById('btn-mode-keyboard').className = mode === 'keyboard' ? 'active' : '';
+                document.getElementById('btn-mode-hand').className = mode === 'hand' ? 'active' : '';
+            },
+
+            handleExport(type) {
+                if (type === 'pdf') this.exportPDF();
+                else if (type === 'word') this.exportWord();
+            },
+
             setupSmartTasks() {
                 const editor = document.getElementById('rich-text-editor');
                 editor.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') {
                         const selection = window.getSelection();
-                        if (!selection.rangeCount) return;
                         const range = selection.getRangeAt(0);
                         const node = range.startContainer;
-                        
-                        // Detectar si estamos en el texto de una tarea
                         const taskText = node.nodeType === 3 ? node.parentElement.closest('.task-text') : node.closest('.task-text');
                         
                         if (taskText) {
@@ -354,38 +469,20 @@
                             const taskContainer = taskText.closest('.task-container');
 
                             if (content === "") {
-                                // CASO: DOBLE ENTER (Tarea vacía) -> Salir de la lista
                                 taskItem.remove();
-                                
-                                // Si el contenedor queda vacío tras borrar la última, lo quitamos
-                                if (taskContainer.querySelectorAll('.task-list-item').length === 0) {
-                                    taskContainer.remove();
-                                }
-                                
-                                // Crear párrafo nuevo fuera
+                                if (taskContainer.querySelectorAll('.task-list-item').length === 0) taskContainer.remove();
                                 const p = document.createElement('p');
                                 p.innerHTML = '<br>';
-                                if (taskContainer.parentElement) {
-                                    taskContainer.after(p);
-                                } else {
-                                    editor.appendChild(p);
-                                }
-
-                                // Mover foco
+                                taskContainer.after(p);
                                 const newRange = document.createRange();
                                 newRange.setStart(p, 0);
                                 newRange.collapse(true);
                                 selection.removeAllRanges();
                                 selection.addRange(newRange);
                             } else {
-                                // CASO: ENTER CON TEXTO -> Nueva tarea debajo
                                 const newItem = document.createElement('div');
                                 newItem.className = 'task-list-item';
-                                newItem.setAttribute('contenteditable', 'false');
-                                newItem.innerHTML = `
-                                    <input type="checkbox" class="task-checkbox">
-                                    <div class="task-text" contenteditable="true"></div>
-                                `;
+                                newItem.innerHTML = `<input type="checkbox" class="task-checkbox"><div class="task-text" contenteditable="true"></div>`;
                                 taskItem.after(newItem);
                                 newItem.querySelector('.task-text').focus();
                             }
@@ -395,40 +492,95 @@
             },
 
             insertTaskBox() {
-                const html = `
-                    <div class="task-container" contenteditable="false">
-                        <div class="task-list-item">
-                            <input type="checkbox" class="task-checkbox">
-                            <div class="task-text" contenteditable="true"></div>
-                        </div>
-                    </div>
-                    <p><br></p>
-                `;
-                this.exec('insertHTML', html);
-                // El foco se maneja con un pequeño delay para asegurar renderizado
+                this.exec('insertHTML', `<div class="task-container" contenteditable="false"><div class="task-list-item"><input type="checkbox" class="task-checkbox"><div class="task-text" contenteditable="true"></div></div></div><p><br></p>`);
                 setTimeout(() => {
-                    const allTasks = document.querySelectorAll('.task-text');
-                    if (allTasks.length > 0) allTasks[allTasks.length - 1].focus();
+                    const t = document.querySelectorAll('.task-text');
+                    if (t.length) t[t.length - 1].focus();
                 }, 100);
             },
 
-            // --- VISTA GRID ---
-            openGridView() {
-                const grid = document.getElementById('notebook-grid-view');
-                const container = document.getElementById('grid-container');
-                container.innerHTML = '';
-                this.db.notebooks.forEach((nb, idx) => {
-                    const item = document.createElement('div');
-                    item.className = 'grid-item';
-                    item.innerHTML = `<div class="grid-icon">📔</div><div style="font-weight:bold; color: ${nb.color}">${nb.title}</div>`;
-                    item.onclick = () => { this.selectNB(idx); this.closeGridView(); };
-                    container.appendChild(item);
-                });
-                grid.style.display = 'block';
+            setupCanvas() {
+                const getCoords = (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+                    const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+                    return { x: clientX - rect.left, y: clientY - rect.top };
+                };
+                const start = (e) => {
+                    if (this.writeMode !== 'hand') return;
+                    const c = getCoords(e);
+                    if (c.x < 80) return; 
+                    this.isDrawing = true;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(c.x, c.y);
+                    e.preventDefault();
+                };
+                const move = (e) => {
+                    if (!this.isDrawing) return;
+                    const c = getCoords(e);
+                    if (c.x < 80) { this.isDrawing = false; return; }
+                    this.ctx.lineWidth = this.stroke.width;
+                    this.ctx.strokeStyle = this.stroke.color;
+                    this.ctx.lineCap = 'round';
+                    this.ctx.lineJoin = 'round';
+                    this.ctx.globalCompositeOperation = this.tool === 'erase' ? 'destination-out' : 'source-over';
+                    this.ctx.lineTo(c.x, c.y);
+                    this.ctx.stroke();
+                    e.preventDefault();
+                };
+                this.canvas.addEventListener('touchstart', start, { passive: false });
+                this.canvas.addEventListener('touchmove', move, { passive: false });
+                this.canvas.addEventListener('touchend', () => this.isDrawing = false);
+                this.canvas.addEventListener('mousedown', start);
+                this.canvas.addEventListener('mousemove', move);
+                this.canvas.addEventListener('mouseup', () => this.isDrawing = false);
             },
-            closeGridView() { document.getElementById('notebook-grid-view').style.display = 'none'; },
 
-            // --- CORE ---
+            resizeCanvas() {
+                const container = document.getElementById('editor-container');
+                const rect = container.getBoundingClientRect();
+                const temp = this.canvas.toDataURL();
+                this.canvas.width = rect.width;
+                this.canvas.height = rect.height;
+                const img = new Image();
+                img.onload = () => this.ctx.drawImage(img, 0, 0);
+                img.src = temp;
+            },
+
+            async exportPDF() {
+                const editor = document.getElementById('rich-text-editor');
+                const title = document.getElementById('page-title-input').value || 'Nota';
+                const wrapper = document.createElement('div');
+                wrapper.style.position = 'relative';
+                wrapper.style.width = '800px'; 
+                wrapper.style.backgroundColor = '#fff';
+                wrapper.style.color = '#000';
+                wrapper.style.padding = '40px 40px 40px 100px';
+                const h1 = document.createElement('h1');
+                h1.innerText = title;
+                wrapper.appendChild(h1);
+                const content = document.createElement('div');
+                content.innerHTML = editor.innerHTML;
+                wrapper.appendChild(content);
+                const drawing = document.createElement('img');
+                drawing.src = this.canvas.toDataURL();
+                drawing.style.position = 'absolute';
+                drawing.style.top = '0';
+                drawing.style.left = '0';
+                drawing.style.width = '100%';
+                drawing.style.height = '100%';
+                drawing.style.pointerEvents = 'none';
+                wrapper.appendChild(drawing);
+                const opt = {
+                    margin: 0,
+                    filename: title + '.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true },
+                    jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+                };
+                html2pdf().from(wrapper).set(opt).save();
+            },
+
             saveData() {
                 const nb = this.db.notebooks[this.currentNotebook];
                 if(!nb) return;
@@ -440,18 +592,16 @@
                 localStorage.setItem('mi_libreta_v2', JSON.stringify(this.db));
             },
 
-            manualSave() { this.saveData(); const btn = document.querySelector('.btn-save'); btn.innerText = "✅"; setTimeout(() => btn.innerText = "💾 Guardar", 1000); },
-
             loadPage() {
                 const nb = this.db.notebooks[this.currentNotebook];
+                if(!nb) return;
                 const page = nb.pages[this.currentPage];
+                if(!page) return;
                 document.getElementById('page-title-input').value = page.title || '';
                 document.getElementById('rich-text-editor').innerHTML = page.text || '';
-                
                 const container = document.getElementById('editor-container');
                 container.classList.remove(...this.backgrounds);
                 container.classList.add(page.bg || 'bg-lines');
-
                 this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
                 if (page.canvas && page.canvas.length > 100) {
                     const img = new Image();
@@ -483,45 +633,31 @@
                 });
             },
 
+            manualSave() { this.saveData(); alert("✅ Guardado local"); },
             selectNB(idx) { this.currentNotebook = idx; this.currentPage = 0; this.renderSidebar(); this.loadPage(); },
-            addNotebook() { const name = prompt("Nombre del cuaderno:"); if(name) { this.db.notebooks.push({ id: Date.now(), title: name, color: '#2563eb', pages: [{ id: Date.now(), title: 'Pág 1', text: '', canvas: '', bg: 'bg-lines' }] }); this.renderSidebar(); } },
             addPage() { const nb = this.db.notebooks[this.currentNotebook]; nb.pages.push({ id: Date.now(), title: 'Nueva página', text: '', canvas: '', bg: 'bg-lines' }); this.currentPage = nb.pages.length-1; this.renderSidebar(); this.loadPage(); },
-            updatePageTitle(val) { this.db.notebooks[this.currentNotebook].pages[this.currentPage].title = val; },
-
-            setupCanvas() {
-                const getCoords = (e) => {
-                    const rect = this.canvas.getBoundingClientRect();
-                    return { x: (e.clientX || e.touches?.[0].clientX) - rect.left, y: (e.clientY || e.touches?.[0].clientY) - rect.top };
-                };
-                this.canvas.addEventListener('pointerdown', (e) => { this.isDrawing = true; const c = getCoords(e); this.ctx.beginPath(); this.ctx.moveTo(c.x, c.y); });
-                this.canvas.addEventListener('pointermove', (e) => {
-                    if (!this.isDrawing) return;
-                    const c = getCoords(e);
-                    this.ctx.lineWidth = this.stroke.width;
-                    this.ctx.strokeStyle = this.stroke.color;
-                    this.ctx.lineCap = 'round';
-                    this.ctx.globalCompositeOperation = this.tool === 'erase' ? 'destination-out' : 'source-over';
-                    this.ctx.lineTo(c.x, c.y); this.ctx.stroke();
-                });
-                this.canvas.addEventListener('pointerup', () => this.isDrawing = false);
-            },
-
-            resizeCanvas() {
-                const container = document.getElementById('editor-container');
-                const rect = container.getBoundingClientRect();
-                const temp = this.canvas.toDataURL();
-                this.canvas.width = rect.width; this.canvas.height = rect.height;
-                const img = new Image(); img.onload = () => this.ctx.drawImage(img, 0, 0); img.src = temp;
-            },
-
+            updatePageTitle(val) { this.db.notebooks[this.currentNotebook].pages[this.currentPage].title = val; this.renderSidebar(); },
             setTool(t) { this.tool = t; document.getElementById('tool-draw').className = t==='draw'?'active':''; document.getElementById('tool-erase').className = t==='erase'?'active':''; },
             updateStroke() { this.stroke.color = document.getElementById('stroke-color').value; this.stroke.width = document.getElementById('stroke-width').value; },
             toggleDarkMode() { this.db.darkMode = !this.db.darkMode; document.body.classList.toggle('dark-mode'); this.saveData(); },
+            cycleBackground() {
+                const c = document.getElementById('editor-container');
+                let idx = this.backgrounds.findIndex(b => c.classList.contains(b));
+                c.classList.remove(...this.backgrounds);
+                c.classList.add(this.backgrounds[(idx + 1) % this.backgrounds.length]);
+                this.saveData();
+            },
             exec(cmd, val = null) { document.execCommand(cmd, false, val); },
+            sendEmail() { window.location.href = `mailto:?subject=Nota&body=${encodeURIComponent(document.getElementById('rich-text-editor').innerText)}`; },
+            exportWord() {
+                const html = `<html><head><meta charset='utf-8'></head><body>${document.getElementById('rich-text-editor').innerHTML}</body></html>`;
+                const url = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(html);
+                const l = document.createElement('a'); l.href = url; l.download = 'Nota.doc'; l.click();
+            },
+            clearCurrentPage() { if(confirm("¿Borrar?")) { this.ctx.clearRect(0,0,this.canvas.width, this.canvas.height); document.getElementById('rich-text-editor').innerHTML = ""; this.saveData(); } },
             
             async handlePDF(input) {
                 const file = input.files[0]; if (!file) return;
-                document.getElementById('pdf-loading').style.display = 'block';
                 const pdf = await pdfjsLib.getDocument(await file.arrayBuffer()).promise;
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
@@ -531,34 +667,14 @@
                     await page.render({ canvasContext: can.getContext('2d'), viewport: vp }).promise;
                     this.exec('insertHTML', `<img src="${can.toDataURL()}" style="max-width:100%;"><br>`);
                 }
-                document.getElementById('pdf-loading').style.display = 'none';
             },
-
             handleImage(i) {
                 const f = i.files[0]; if(f) {
                     const r = new FileReader();
                     r.onload = (e) => this.exec('insertHTML', `<img src="${e.target.result}" style="max-width:80%;"><br>`);
                     r.readAsDataURL(f);
                 }
-            },
-
-            exportWord() {
-                const html = `<html><head><meta charset='utf-8'></head><body>${document.getElementById('rich-text-editor').innerHTML}</body></html>`;
-                const url = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(html);
-                const l = document.createElement('a'); l.href = url; l.download = 'Nota.doc'; l.click();
-            },
-
-            exportPDF() {
-                const e = document.getElementById('rich-text-editor');
-                html2pdf().from(e).set({ filename: 'Nota.pdf' }).save();
-            },
-
-            sendEmail() {
-                const body = document.getElementById('rich-text-editor').innerText;
-                window.location.href = `mailto:?subject=Nota&body=${encodeURIComponent(body)}`;
-            },
-
-            clearCurrentPage() { if(confirm("¿Borrar todo?")) { this.ctx.clearRect(0,0,this.canvas.width, this.canvas.height); document.getElementById('rich-text-editor').innerHTML = ""; this.saveData(); } }
+            }
         };
 
         window.onload = () => app.init();
