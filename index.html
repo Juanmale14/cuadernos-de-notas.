@@ -3,23 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mi libreta personal</title>
+    <title>Mi libreta personal Pro</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
     <style>
         :root {
-            --bg-color: #f0f2f5;
+            --bg-color: #f1f5f9;
             --sidebar-bg: #ffffff;
             --paper-color: #ffffff;
-            --text-color: #1a1a1a;
-            --accent-color: #2563eb;
-            --border-color: #e5e7eb;
+            --text-color: #1e293b;
+            --accent-color: #3b82f6;
+            --border-color: #e2e8f0;
             --grid-color: rgba(0, 0, 0, 0.08);
-            --ui-bg: rgba(255, 255, 255, 0.95);
-            --sidebar-width: 280px;
-            --line-height: 30px; 
-            --margin-red: #ff8a8a;
-            --left-margin-width: 80px;
+            --ui-bg: rgba(255, 255, 255, 0.9);
+            --sidebar-width: 260px;
+            --line-height: 32px; 
+            --margin-red: #fca5a5;
+            --radius: 12px;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         }
 
         body.dark-mode {
@@ -27,25 +28,47 @@
             --sidebar-bg: #1e293b;
             --paper-color: #1e293b;
             --text-color: #f1f5f9;
-            --accent-color: #3b82f6;
+            --accent-color: #60a5fa;
             --border-color: #334155;
             --grid-color: rgba(255, 255, 255, 0.1);
-            --ui-bg: rgba(30, 41, 59, 0.95);
-            --margin-red: #8b0000;
+            --ui-bg: rgba(30, 41, 59, 0.9);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Inter', -apple-system, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             height: 100vh;
             overflow: hidden;
             display: flex;
-            transition: background-color 0.3s, color 0.3s;
+            flex-direction: column;
         }
 
-        /* --- Sidebar --- */
+        header { 
+            background: var(--ui-bg); 
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border-color); 
+            padding: 0.5rem 1rem; 
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .toolbar-row { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            background: rgba(0,0,0,0.05);
+            padding: 3px;
+            border-radius: 8px;
+            gap: 2px;
+        }
+        .dark-mode .toolbar-group { background: rgba(255,255,255,0.08); }
+        .divider { width: 1px; height: 20px; background: var(--border-color); margin: 0 4px; }
+
+        #main-container { flex: 1; display: flex; overflow: hidden; }
+
         #sidebar {
             width: var(--sidebar-width);
             background: var(--sidebar-bg);
@@ -53,627 +76,785 @@
             display: flex;
             flex-direction: column;
             z-index: 1000;
+            transition: transform 0.3s ease, width 0.3s ease;
         }
-        .sidebar-header {
-            padding: 1.2rem;
-            border-bottom: 1px solid var(--border-color);
-            font-weight: bold;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: var(--bg-color);
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-        .sidebar-header:hover { background: var(--border-color); }
+        body.sidebar-collapsed #sidebar { transform: translateX(-100%); width: 0; overflow: hidden; }
+        .sidebar-header { padding: 1.2rem; border-bottom: 1px solid var(--border-color); font-weight: 800; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .sidebar-header:hover { background: rgba(0,0,0,0.02); }
+        .sidebar-content { flex: 1; overflow-y: auto; padding: 0.8rem; }
         
-        .notebook-list { flex: 1; overflow-y: auto; padding: 0.5rem; }
-        .notebook-item { margin-bottom: 0.5rem; border-radius: 0.5rem; overflow: hidden; border: 1px solid transparent; }
-        .notebook-item.active { border-color: var(--accent-color); background: rgba(37, 99, 235, 0.05); }
-        .notebook-row { padding: 0.75rem; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: 600; }
-        .notebook-color-dot { width: 12px; height: 12px; border-radius: 50%; }
-        .pages-list { padding: 0 0.5rem 0.5rem 2rem; }
-        .page-item { padding: 0.5rem; cursor: pointer; border-radius: 0.4rem; font-size: 0.9rem; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .page-item.active { background: var(--accent-color); color: white; }
-
-        /* --- Grid View (Cuadernos) --- */
-        #notebook-grid-view {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: var(--bg-color);
-            z-index: 2000;
-            padding: 2rem;
-            overflow-y: auto;
+        .nav-item { 
+            padding: 0.6rem 0.8rem; 
+            cursor: pointer; 
+            border-radius: 8px; 
+            font-size: 0.9rem; 
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: 0.2s;
+            background: rgba(0,0,0,0.02);
         }
-        .grid-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; border-bottom: 2px solid var(--border-color); padding-bottom: 1rem; }
-        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2rem; }
-        .grid-item {
-            background: var(--sidebar-bg);
-            border: 2px solid var(--border-color);
-            border-radius: 1rem;
-            padding: 1.5rem;
-            text-align: center;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
+        .nav-item:hover { background: rgba(0,0,0,0.05); }
+        .nav-item.active { background: var(--accent-color); color: white; }
+        .nav-controls { display: flex; gap: 4px; opacity: 0.6; }
+        .nav-controls button { padding: 2px; font-size: 0.7rem; color: inherit; }
+
+        #editor-container { 
+            flex: 1; 
+            position: relative; 
+            overflow-y: auto; 
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 12px;
+            padding: 20px 0 100px 0;
+        }
+
+        .page-canvas-wrapper {
             position: relative;
-        }
-        .grid-item:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); border-color: var(--accent-color); }
-        .grid-icon { font-size: 4rem; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.1)); }
-        .grid-title { font-weight: bold; font-size: 1.1rem; color: var(--text-color); }
-        .grid-actions { display: flex; gap: 5px; margin-top: 10px; }
-        .btn-mini { padding: 4px 8px; font-size: 0.7rem; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-color); cursor: pointer; }
-        .btn-mini:hover { background: var(--accent-color); color: white; }
-
-        /* --- Editor Layout --- */
-        #main-container { flex: 1; display: flex; flex-direction: column; position: relative; }
-        header { background: var(--ui-bg); border-bottom: 1px solid var(--border-color); padding: 0.5rem 1rem; z-index: 500; }
-        .toolbar-row { display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; flex-wrap: wrap; }
-        .divider { width: 1px; height: 24px; background: var(--border-color); margin: 0 0.25rem; }
-
-        #page-title-input {
-            width: 100%;
-            padding: 1rem 3rem 1rem calc(var(--left-margin-width) + 1rem);
-            font-size: 2rem;
-            font-weight: bold;
-            border: none;
-            background: transparent;
-            outline: none;
-            color: var(--text-color);
-            border-bottom: 2px solid var(--border-color);
+            width: 850px;
+            min-height: 1100px;
+            background: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 40px;
         }
 
-        #editor-container { flex: 1; position: relative; background-color: var(--paper-color); overflow: hidden; }
-        
-        .bg-white { background: var(--paper-color); }
-        .bg-lines { 
-            background: var(--paper-color); 
+        /* --- Plantillas --- */
+        .template-lines { 
             background-image: 
-                linear-gradient(90deg, transparent calc(var(--left-margin-width) - 1px), var(--margin-red) calc(var(--left-margin-width) - 1px), var(--margin-red) calc(var(--left-margin-width) + 1px), transparent calc(var(--left-margin-width) + 1px)),
+                linear-gradient(90deg, transparent 79px, var(--margin-red) 79px, var(--margin-red) 81px, transparent 81px),
                 linear-gradient(var(--grid-color) 1px, transparent 1px); 
-            background-size: 100% 100%, 100% var(--line-height); 
-            background-attachment: local;
+            background-size: 100% 100%, 100% var(--line-height);
         }
-        .bg-grid { 
-            background: var(--paper-color); 
+        .template-grid { 
             background-image: 
-                linear-gradient(90deg, transparent calc(var(--left-margin-width) - 1px), var(--margin-red) calc(var(--left-margin-width) - 1px), var(--margin-red) calc(var(--left-margin-width) + 1px), transparent calc(var(--left-margin-width) + 1px)),
                 linear-gradient(var(--grid-color) 1px, transparent 1px), 
                 linear-gradient(90deg, var(--grid-color) 1px, transparent 1px); 
-            background-size: 100% 100%, 30px 30px, 30px 30px; 
-            background-attachment: local;
+            background-size: 30px 30px; 
+        }
+        .template-dots { 
+            background-image: radial-gradient(var(--grid-color) 1.5px, transparent 1.5px); 
+            background-size: 25px 25px; 
+        }
+        /* Plantilla Cornell */
+        .template-cornell {
+            background-image: 
+                linear-gradient(90deg, transparent 200px, #3b82f6 200px, #3b82f6 202px, transparent 202px),
+                linear-gradient(0deg, transparent 150px, #3b82f6 150px, #3b82f6 152px, transparent 152px);
+            background-size: 100% 100%;
+        }
+        /* Planificador Semanal */
+        .template-weekly {
+            background-image: 
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 100% 14.28%, 100% 100%;
         }
 
-        canvas { position: absolute; top: 0; left: 0; touch-action: none; z-index: 5; pointer-events: none; }
-        body.mode-hand canvas { pointer-events: auto; z-index: 20; }
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background-color: var(--sidebar-bg);
+            min-width: 200px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            z-index: 1000;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .dropdown.open .dropdown-content { display: block; }
+        .dropdown-item { padding: 10px 15px; cursor: pointer; font-size: 0.85rem; transition: background 0.2s; }
+        .dropdown-item:hover { background: rgba(0,0,0,0.05); }
 
         #rich-text-editor {
-            position: absolute;
-            inset: 0;
-            padding: 0 3rem 100px calc(var(--left-margin-width) + 1rem);
-            z-index: 10;
-            outline: none;
-            overflow-y: auto;
-            font-size: 1.1rem;
-            line-height: var(--line-height);
-            word-wrap: break-word;
+            position: absolute; inset: 0; padding: 100px 60px 60px 100px;
+            z-index: 10; outline: none; line-height: var(--line-height); font-size: 1.1rem;
+            color: #334155; word-wrap: break-word; background: transparent;
         }
-        body.mode-hand #rich-text-editor { user-select: none; pointer-events: none; }
 
-        /* Tareas */
-        .task-container { border: 2px solid var(--accent-color); border-radius: 8px; padding: 15px; margin: 15px 0; background: rgba(37, 99, 235, 0.03); }
-        .task-list-item { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0; }
-        .task-checkbox { width: 20px; height: 20px; margin-top: 5px; cursor: pointer; flex-shrink: 0; }
-        .task-text { flex: 1; outline: none; min-height: 24px; color: var(--text-color); }
+        canvas { position: absolute; top: 0; left: 0; z-index: 5; pointer-events: none; }
+        body.mode-hand canvas, body.mode-highlighter canvas, body.mode-eraser canvas { pointer-events: auto; z-index: 25; }
 
-        button, select, .btn-label {
-            padding: 0.4rem 0.6rem;
-            border: 1px solid var(--border-color);
-            background: var(--paper-color);
-            color: var(--text-color);
-            border-radius: 0.4rem;
-            cursor: pointer;
-            font-size: 0.85rem;
-            display: flex; align-items: center; gap: 0.3rem;
+        button { 
+            padding: 0.4rem 0.7rem; border: none; background: transparent; 
+            color: var(--text-color); border-radius: 6px; cursor: pointer; font-size: 0.85rem; 
+            display: flex; align-items: center; gap: 5px;
         }
-        button.active { background: var(--accent-color); color: white; border-color: var(--accent-color); }
-        .btn-save { background: #10b981; color: white; border-color: #059669; font-weight: bold; }
+        button:hover { background: rgba(0,0,0,0.08); }
+        button.active { background: var(--accent-color); color: white; }
+
+        .floating-widget {
+            position: fixed; width: 280px; background: var(--sidebar-bg);
+            border: 1px solid var(--border-color); border-radius: var(--radius);
+            box-shadow: var(--shadow); z-index: 2000; overflow: hidden; display: none;
+        }
+        .widget-header {
+            padding: 10px 15px; background: var(--accent-color); color: white;
+            display: flex; justify-content: space-between; align-items: center; cursor: move;
+            font-size: 0.9rem; font-weight: bold;
+        }
+        .widget-body { padding: 12px; }
+
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 10px; }
+        .calc-display { 
+            width: 100%; padding: 10px; text-align: right; border: 1px solid var(--border-color);
+            border-radius: 6px; font-family: monospace; font-size: 1.1rem; margin-bottom: 5px; background: white;
+        }
+        .calc-btn { background: #f8fafc; padding: 10px; border-radius: 6px; text-align: center; cursor: pointer; border: 1px solid var(--border-color); }
+        .calc-btn:hover { background: #e2e8f0; }
+
+        .calendar-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; font-size: 0.75rem; text-align: center; }
+        .cal-day { padding: 5px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; }
+        .cal-day:hover { background: var(--accent-color); color: white; }
+        .cal-day.today { background: #ef4444; color: white; }
+        .cal-day.other-month { opacity: 0.3; }
+
+        #footer {
+            background: var(--ui-bg);
+            padding: 10px;
+            text-align: center;
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border-color);
+            z-index: 600;
+        }
+        #footer a { color: var(--accent-color); text-decoration: none; font-weight: bold; }
+
+        .task-box {
+            border: 2px solid var(--accent-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(59, 130, 246, 0.05);
+            max-width: 450px;
+        }
+        .task-item { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+        .task-item input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        .task-item span { flex: 1; outline: none; }
         
-        footer { padding: 0.5rem; background: var(--sidebar-bg); border-top: 1px solid var(--border-color); font-size: 0.7rem; text-align: center; }
-        .hidden { display: none; }
-        
-        #pdf-status { position: fixed; top: 20px; right: 20px; background: #2563eb; color: white; padding: 10px 20px; border-radius: 8px; z-index: 3000; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        #covers-view { flex: 1; padding: 3rem; display: none; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2rem; overflow-y: auto; background: var(--bg-color); }
+        .notebook-card { 
+            background: white; border-radius: 12px; padding: 2rem; height: 320px; 
+            border-left: 15px solid var(--accent-color); box-shadow: var(--shadow);
+            cursor: pointer; transition: 0.3s; display: flex; flex-direction: column; 
+            justify-content: space-between; border: 1px solid var(--border-color);
+            position: relative;
+        }
+        .notebook-card:hover { transform: translateY(-8px); }
+
+        #loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.7); display: none; z-index: 9999; justify-content: center; align-items: center; font-weight: bold; flex-direction: column; gap: 10px; }
     </style>
 </head>
 <body class="mode-keyboard">
 
-    <div id="pdf-status">Generando PDF...</div>
-
-    <!-- Vista de Cuadernos (Icons View) -->
-    <div id="notebook-grid-view">
-        <div class="grid-header">
-            <h1>Mis Cuadernos</h1>
-            <div style="display: flex; gap: 10px;">
-                <button onclick="app.addNotebook()" style="background: var(--accent-color); color: white;">+ Nuevo Cuaderno</button>
-                <button onclick="app.closeGridView()">Cerrar ✖</button>
-            </div>
-        </div>
-        <div id="grid-container" class="grid-container"></div>
+    <div id="loading-overlay">
+        <div style="font-size: 2rem;">⏳</div>
+        <div id="loading-text">Procesando...</div>
     </div>
 
-    <aside id="sidebar">
-        <div class="sidebar-header" onclick="app.openGridView()">
-            <span>📔 Cuadernos</span>
-            <button onclick="event.stopPropagation(); app.addNotebook()">+</button>
+    <div id="widget-calc" class="floating-widget" style="top: 100px; right: 50px;">
+        <div class="widget-header" onmousedown="app.dragWidget(event, 'widget-calc')">
+            <span>🧮 Calculadora</span>
+            <button onclick="app.toggleWidget('widget-calc')" style="color:white; padding:0">✕</button>
         </div>
-        <div id="notebook-list" class="notebook-list"></div>
-    </aside>
+        <div class="widget-body">
+            <input type="text" id="calc-screen" class="calc-display" readonly value="0">
+            <div class="calc-grid">
+                <div class="calc-btn" onclick="app.calcInput('7')">7</div>
+                <div class="calc-btn" onclick="app.calcInput('8')">8</div>
+                <div class="calc-btn" onclick="app.calcInput('9')">9</div>
+                <div class="calc-btn" onclick="app.calcInput('/')">/</div>
+                <div class="calc-btn" onclick="app.calcInput('4')">4</div>
+                <div class="calc-btn" onclick="app.calcInput('5')">5</div>
+                <div class="calc-btn" onclick="app.calcInput('6')">6</div>
+                <div class="calc-btn" onclick="app.calcInput('*')">*</div>
+                <div class="calc-btn" onclick="app.calcInput('1')">1</div>
+                <div class="calc-btn" onclick="app.calcInput('2')">2</div>
+                <div class="calc-btn" onclick="app.calcInput('3')">3</div>
+                <div class="calc-btn" onclick="app.calcInput('-')">-</div>
+                <div class="calc-btn" onclick="app.calcClear()">C</div>
+                <div class="calc-btn" onclick="app.calcInput('0')">0</div>
+                <div class="calc-btn" onclick="app.calcSolve()">=</div>
+                <div class="calc-btn" onclick="app.calcInput('+')">+</div>
+            </div>
+            <button onclick="app.insertCalc()" style="width:100%; margin-top:10px; justify-content:center; background:var(--accent-color); color:white;">Insertar Operación</button>
+        </div>
+    </div>
+
+    <div id="widget-cal" class="floating-widget" style="top: 100px; right: 350px;">
+        <div class="widget-header" onmousedown="app.dragWidget(event, 'widget-cal')">
+            <span>📅 Calendario</span>
+            <button onclick="app.toggleWidget('widget-cal')" style="color:white; padding:0">✕</button>
+        </div>
+        <div class="widget-body">
+            <div class="calendar-nav">
+                <button onclick="app.changeMonth(-1)">◀</button>
+                <span id="cal-month-name" style="font-weight:bold; font-size:0.9rem">Mes Año</span>
+                <button onclick="app.changeMonth(1)">▶</button>
+            </div>
+            <div class="calendar-grid" id="cal-grid"></div>
+            <button onclick="app.insertDate()" style="width:100%; margin-top:10px; justify-content:center; background:var(--accent-color); color:white;">Insertar Fecha Completa</button>
+        </div>
+    </div>
 
     <main id="main-container">
-        <header>
-            <div class="toolbar-row">
-                <button id="btn-mode-keyboard" class="active" onclick="app.setWriteMode('keyboard')">⌨️ Teclado</button>
-                <button id="btn-mode-hand" onclick="app.setWriteMode('hand')">✍️ Mano</button>
-                
-                <div class="divider"></div>
-                
-                <button id="tool-draw" class="active" onclick="app.setTool('draw')">✏️</button>
-                <button id="tool-erase" onclick="app.setTool('erase')">🧽</button>
-                <input type="color" id="stroke-color" onchange="app.updateStroke()" value="#2563eb">
-                <select id="stroke-width" onchange="app.updateStroke()">
-                    <option value="2">Fino</option>
-                    <option value="5" selected>Medio</option>
-                    <option value="10">Grueso</option>
-                </select>
-                
-                <div class="divider"></div>
-
-                <button onclick="app.exec('bold')"><b>B</b></button>
-                <button onclick="app.exec('italic')"><i>I</i></button>
-                <button onclick="app.exec('underline')"><u>U</u></button>
-                <button onclick="app.insertTaskBox()">☑️ Tareas</button>
-                <button onclick="app.cycleBackground()">🖼️ Fondo</button>
-
-                <div class="divider"></div>
-
-                <button onclick="app.toggleDarkMode()">🌓</button>
-                <button class="btn-save" onclick="app.manualSave()">💾</button>
+        <aside id="sidebar">
+            <div class="sidebar-header" onclick="app.showCovers()">
+                <span>📚 MIS CUADERNOS</span>
+                <button onclick="event.stopPropagation(); app.addNotebook()">➕</button>
             </div>
+            <div class="sidebar-content" id="sidebar-list"></div>
+        </aside>
 
-            <div class="toolbar-row">
-                <label class="btn-label">📁 Foto <input type="file" class="hidden" accept="image/*" onchange="app.handleImage(this)"></label>
-                <label class="btn-label" style="background: #f59e0b; color: white;">📄 PDF <input type="file" class="hidden" accept="application/pdf" onchange="app.handlePDF(this)"></label>
-                
-                <div class="divider"></div>
-                
-                <button onclick="app.addPage()">📄 + Página</button>
-                
-                <div class="export-group">
-                    <select onchange="if(this.value) app.handleExport(this.value); this.value='';" style="background: #6366f1; color: white;">
-                        <option value="">📤 Exportar...</option>
-                        <option value="pdf">Como PDF (Página)</option>
-                        <option value="word">Como Word (Página)</option>
-                    </select>
+        <section style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+            <div id="covers-view"></div>
+
+            <div id="editor-view" style="display:flex; flex-direction:column; height:100%;">
+                <header>
+                    <div class="toolbar-row">
+                        <div class="toolbar-group">
+                            <button onclick="app.toggleSidebar()">☰</button>
+                            <button onclick="app.showCovers()">🏠 Inicio</button>
+                        </div>
+                        <div class="divider"></div>
+                        <div class="toolbar-group">
+                            <button id="btn-mode-keyboard" class="active" onclick="app.setWriteMode('keyboard')">⌨️</button>
+                            <button id="btn-mode-hand" onclick="app.setWriteMode('hand')">✏️</button>
+                            <button id="btn-mode-highlighter" onclick="app.setWriteMode('highlighter')">🖍️</button>
+                            <button id="btn-mode-eraser" onclick="app.setWriteMode('eraser')">🧹</button>
+                        </div>
+                        <div class="divider"></div>
+                        <div class="toolbar-group">
+                            <div class="dropdown" id="drop-templates">
+                                <button onclick="event.stopPropagation(); app.toggleDrop('drop-templates')">✨ Plantilla ▾</button>
+                                <div class="dropdown-content">
+                                    <div class="dropdown-item" onclick="app.applyTemplate('lines')">📄 Líneas</div>
+                                    <div class="dropdown-item" onclick="app.applyTemplate('grid')">🏁 Cuadrícula</div>
+                                    <div class="dropdown-item" onclick="app.applyTemplate('dots')">🎯 Puntos</div>
+                                    <div class="dropdown-item" onclick="app.applyTemplate('cornell')">🎓 Notas Cornell</div>
+                                    <div class="dropdown-item" onclick="app.applyTemplate('weekly')">📅 Plan semanal</div>
+                                    <div class="dropdown-item" onclick="app.applyTemplate('none')">⚪ Blanco</div>
+                                </div>
+                            </div>
+                            <button onclick="document.getElementById('pdf-input').click()">📄 PDF</button>
+                            <button onclick="document.getElementById('img-input').click()">🖼️ Imagen</button>
+                            <button onclick="app.insertTaskList()" style="color: var(--accent-color);">📋 Tareas</button>
+                            <button onclick="app.addPage()" style="background: rgba(34, 197, 94, 0.1); color: #16a34a;">➕ Hoja</button>
+                            <button onclick="app.deleteCurrentPage()" style="color: #ef4444;">🗑️ Hoja</button>
+                        </div>
+                        <div class="toolbar-group" style="margin-left:auto">
+                            <button onclick="app.undo()">↩️</button>
+                            <button onclick="app.redo()">↪️</button>
+                            <button onclick="app.toggleDarkMode()">🌓</button>
+                            <button onclick="app.toggleWidget('widget-calc')">🧮</button>
+                            <button onclick="app.toggleWidget('widget-cal')">📅</button>
+                        </div>
+                    </div>
+
+                    <div class="toolbar-row">
+                        <div class="toolbar-group">
+                            <button onclick="app.exec('bold')"><b>B</b></button>
+                            <button onclick="app.exec('italic')"><i>I</i></button>
+                            <button onclick="app.exec('underline')"><u>U</u></button>
+                        </div>
+                        <div class="divider"></div>
+                        <div class="toolbar-group">
+                            <input type="color" id="stroke-color" onchange="app.updateStroke()" value="#3b82f6" style="width:24px; height:24px; border:none; padding:0; background:none; cursor:pointer">
+                            <button onclick="app.setStrokeWidth(2)">S</button>
+                            <button onclick="app.setStrokeWidth(5)">M</button>
+                            <button onclick="app.setStrokeWidth(12)">L</button>
+                        </div>
+                        <div class="toolbar-group" style="margin-left:auto">
+                            <button onclick="app.saveData()">💾</button>
+                            <button onclick="app.exportPDF()" style="background: var(--accent-color); color:white">📤 Exportar Hoja</button>
+                        </div>
+                    </div>
+                </header>
+
+                <div id="editor-container">
+                    <input type="file" id="pdf-input" accept="application/pdf" style="display:none" onchange="app.handlePdfUpload(event)">
+                    <input type="file" id="img-input" accept="image/*" style="display:none" onchange="app.handleImageUpload(event)">
+                    
+                    <div class="page-canvas-wrapper" id="page-wrapper">
+                        <input type="text" id="page-title-input" placeholder="Título de la página..." oninput="app.updatePageTitle(this.value)" style="position:absolute; top:35px; left:100px; width:70%; background:transparent; border:none; font-size:2rem; font-weight:800; z-index:20; outline:none; color: var(--text-color);">
+                        <canvas id="main-canvas"></canvas>
+                        <div id="rich-text-editor" contenteditable="true" spellcheck="false"></div>
+                    </div>
                 </div>
-
-                <button onclick="app.sendEmail()">📧 Email</button>
-                <button onclick="app.clearCurrentPage()" style="color: #ef4444;">🗑️</button>
             </div>
-        </header>
-
-        <input type="text" id="page-title-input" placeholder="Título..." oninput="app.updatePageTitle(this.value)">
-
-        <div id="editor-container" class="bg-lines">
-            <canvas id="main-canvas"></canvas>
-            <div id="rich-text-editor" contenteditable="true" spellcheck="false"></div>
-        </div>
-
-        <footer>
-            Creada por <a href="https://blogsaverroes.juntadeandalucia.es/ellocodelamochila/" target="_blank">El loco de la mochila</a> &copy; 2026
-        </footer>
+        </section>
     </main>
+
+    <footer id="footer">
+        Creada por <a href="https://blogsaverroes.juntadeandalucia.es/ellocodelamochila/" target="_blank">El loco de la mochila</a> © 2026
+    </footer>
 
     <script>
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
 
         const app = {
             db: null,
-            currentNotebook: 0,
-            currentPage: 0,
+            currentNBIndex: 0,
+            currentPageIndex: 0,
             canvas: null,
             ctx: null,
             isDrawing: false,
-            tool: 'draw',
-            stroke: { color: '#2563eb', width: 5 },
-            backgrounds: ['bg-white', 'bg-lines', 'bg-grid'],
             writeMode: 'keyboard',
+            stroke: { color: '#3b82f6', width: 3 },
+            dragData: null,
+            history: [],
+            redoStack: [],
+            currentMonth: new Date(),
 
             init() {
-                const saved = localStorage.getItem('mi_libreta_v2');
-                this.db = saved ? JSON.parse(saved) : {
-                    darkMode: false,
-                    notebooks: [{
-                        id: Date.now(),
-                        title: 'General',
-                        color: '#2563eb',
-                        pages: [{ id: 1, title: 'Mi primera nota', text: 'Empieza a escribir...', canvas: '', bg: 'bg-lines' }]
-                    }]
-                };
-
-                if(this.db.darkMode) document.body.classList.add('dark-mode');
+                const saved = localStorage.getItem('libreta_v2026_data');
+                if (saved) {
+                    this.db = JSON.parse(saved);
+                } else {
+                    this.db = {
+                        notebooks: [{
+                            id: Date.now(), title: 'Mi Cuaderno', color: '#3b82f6',
+                            pages: [{ id: Date.now()+1, title: 'Página 1', text: '', canvas: '', template: 'lines' }]
+                        }]
+                    };
+                }
 
                 this.canvas = document.getElementById('main-canvas');
                 this.ctx = this.canvas.getContext('2d');
                 
                 this.setupCanvas();
-                this.setupSmartTasks();
+                this.showEditor();
                 this.renderSidebar();
-                this.loadPage();
-                this.resizeCanvas();
-                
-                setInterval(() => this.saveData(), 5000);
-                window.addEventListener('resize', () => this.resizeCanvas());
-            },
+                this.renderCalendar();
 
-            // --- VISTA DE CUADERNOS (ICONOS) ---
-            openGridView() {
-                const grid = document.getElementById('notebook-grid-view');
-                const container = document.getElementById('grid-container');
-                container.innerHTML = '';
-                
-                this.db.notebooks.forEach((nb, idx) => {
-                    const item = document.createElement('div');
-                    item.className = 'grid-item';
-                    item.innerHTML = `
-                        <div class="grid-icon" style="color: ${nb.color}">📔</div>
-                        <div class="grid-title">${nb.title}</div>
-                        <div class="grid-actions">
-                            <button class="btn-mini" onclick="event.stopPropagation(); app.exportFullNotebook(${idx})">📄 Exportar PDF</button>
-                            <button class="btn-mini" onclick="event.stopPropagation(); app.deleteNotebook(${idx})">🗑️</button>
-                        </div>
-                    `;
-                    item.onclick = () => { this.selectNB(idx); this.closeGridView(); };
-                    container.appendChild(item);
-                });
-                
-                grid.style.display = 'block';
-            },
-
-            closeGridView() { document.getElementById('notebook-grid-view').style.display = 'none'; },
-
-            // --- EXPORTAR CUADERNO COMPLETO ---
-            async exportFullNotebook(idx) {
-                const status = document.getElementById('pdf-status');
-                status.style.display = 'block';
-                status.innerText = "Preparando cuaderno completo...";
-                
-                const nb = this.db.notebooks[idx];
-                const finalWrapper = document.createElement('div');
-                finalWrapper.style.backgroundColor = '#ffffff';
-                finalWrapper.style.color = '#000000';
-
-                for (let pIdx = 0; pIdx < nb.pages.length; pIdx++) {
-                    const page = nb.pages[pIdx];
-                    const pageEl = document.createElement('div');
-                    pageEl.style.position = 'relative';
-                    pageEl.style.width = '800px';
-                    pageEl.style.minHeight = '1100px';
-                    pageEl.style.padding = '50px 50px 50px 100px';
-                    pageEl.style.pageBreakAfter = 'always';
-                    pageEl.style.borderBottom = '1px solid #eee';
-
-                    const title = document.createElement('h1');
-                    title.innerText = page.title || `Página ${pIdx + 1}`;
-                    title.style.marginBottom = '20px';
-                    pageEl.appendChild(title);
-
-                    const content = document.createElement('div');
-                    content.innerHTML = page.text;
-                    pageEl.appendChild(content);
-
-                    if (page.canvas && page.canvas.length > 100) {
-                        const img = document.createElement('img');
-                        img.src = page.canvas;
-                        img.style.position = 'absolute';
-                        img.style.top = '0';
-                        img.style.left = '0';
-                        img.style.width = '100%';
-                        img.style.height = '100%';
-                        img.style.pointerEvents = 'none';
-                        pageEl.appendChild(img);
+                window.onclick = (e) => {
+                    if (!e.target.closest('.dropdown')) {
+                        document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
                     }
-
-                    finalWrapper.appendChild(pageEl);
-                }
-
-                const opt = {
-                    margin: 0,
-                    filename: `${nb.title}_Completo.pdf`,
-                    image: { type: 'jpeg', quality: 0.95 },
-                    html2canvas: { scale: 2 },
-                    jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
                 };
 
-                try {
-                    await html2pdf().from(finalWrapper).set(opt).save();
-                    status.innerText = "¡Exportado con éxito!";
-                } catch (e) {
-                    status.innerText = "Error al exportar.";
-                }
-                
-                setTimeout(() => status.style.display = 'none', 2000);
+                window.onmousemove = (e) => this.doDrag(e);
+                window.onmouseup = () => { 
+                    if(this.isDrawing) {
+                        this.saveHistory();
+                    }
+                    this.dragData = null; 
+                    this.isDrawing = false; 
+                };
             },
 
-            // --- LÓGICA DE CUADERNOS ---
-            addNotebook() {
-                const name = prompt("Nombre del cuaderno:");
-                if (!name) return;
-                const color = prompt("Color hexadecimal o nombre (ej: #ff0000, blue):", "#2563eb") || "#2563eb";
-                
-                this.db.notebooks.push({
-                    id: Date.now(),
-                    title: name,
-                    color: color,
-                    pages: [{ id: Date.now(), title: 'Página 1', text: '', canvas: '', bg: 'bg-lines' }]
-                });
-                this.saveData();
+            setupCanvas() {
+                const resize = () => {
+                    const wrapper = document.getElementById('page-wrapper');
+                    const temp = this.canvas.toDataURL();
+                    this.canvas.width = wrapper.offsetWidth;
+                    this.canvas.height = wrapper.offsetHeight;
+                    const img = new Image();
+                    img.onload = () => this.ctx.drawImage(img, 0, 0);
+                    img.src = temp;
+                };
+                window.onresize = resize;
+                resize();
+
+                const getPos = (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+                };
+
+                this.canvas.onmousedown = (e) => {
+                    if (this.writeMode === 'keyboard') return;
+                    this.isDrawing = true;
+                    this.redoStack = [];
+                    const pos = getPos(e);
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(pos.x, pos.y);
+                    this.ctx.lineCap = 'round';
+                    this.ctx.lineJoin = 'round';
+                    
+                    if (this.writeMode === 'eraser') {
+                        this.ctx.globalCompositeOperation = 'destination-out';
+                        this.ctx.lineWidth = 40;
+                    } else if (this.writeMode === 'highlighter') {
+                        this.ctx.globalCompositeOperation = 'multiply';
+                        this.ctx.strokeStyle = this.stroke.color + '22'; 
+                        this.ctx.lineWidth = 30;
+                    } else {
+                        this.ctx.globalCompositeOperation = 'source-over';
+                        this.ctx.strokeStyle = this.stroke.color;
+                        this.ctx.lineWidth = this.stroke.width;
+                    }
+                };
+
+                this.canvas.onmousemove = (e) => {
+                    if (!this.isDrawing) return;
+                    const pos = getPos(e);
+                    this.ctx.lineTo(pos.x, pos.y);
+                    this.ctx.stroke();
+                };
+            },
+
+            saveHistory() {
+                this.history.push(this.canvas.toDataURL());
+                if (this.history.length > 30) this.history.shift();
+            },
+
+            undo() {
+                if (this.history.length > 0) {
+                    this.redoStack.push(this.canvas.toDataURL());
+                    const last = this.history.pop();
+                    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                    if (this.history.length > 0) {
+                        const img = new Image();
+                        img.onload = () => this.ctx.drawImage(img, 0, 0);
+                        img.src = this.history[this.history.length - 1];
+                    }
+                }
+            },
+
+            redo() {
+                if (this.redoStack.length > 0) {
+                    const next = this.redoStack.pop();
+                    this.history.push(next);
+                    const img = new Image();
+                    img.onload = () => this.ctx.drawImage(img, 0, 0);
+                    img.src = next;
+                }
+            },
+
+            loadPage() {
+                const nb = this.db.notebooks[this.currentNBIndex];
+                const p = nb.pages[this.currentPageIndex];
+                document.getElementById('page-title-input').value = p.title || '';
+                document.getElementById('rich-text-editor').innerHTML = p.text || '';
+                this.applyTemplate(p.template || 'lines');
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                if (p.canvas) {
+                    const img = new Image();
+                    img.onload = () => {
+                        this.ctx.drawImage(img, 0, 0);
+                        this.history = [p.canvas];
+                    };
+                    img.src = p.canvas;
+                } else {
+                    this.history = [];
+                }
                 this.renderSidebar();
-                if (document.getElementById('notebook-grid-view').style.display === 'block') {
-                    this.openGridView();
+            },
+
+            saveData() {
+                if (document.getElementById('editor-view').style.display !== 'none') {
+                    const nb = this.db.notebooks[this.currentNBIndex];
+                    if (nb && nb.pages[this.currentPageIndex]) {
+                        const p = nb.pages[this.currentPageIndex];
+                        p.text = document.getElementById('rich-text-editor').innerHTML;
+                        p.canvas = this.canvas.toDataURL();
+                        p.title = document.getElementById('page-title-input').value;
+                    }
+                }
+                localStorage.setItem('libreta_v2026_data', JSON.stringify(this.db));
+            },
+
+            async handlePdfUpload(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const overlay = document.getElementById('loading-overlay');
+                const loadingText = document.getElementById('loading-text');
+                overlay.style.display = 'flex';
+
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                    const nb = this.db.notebooks[this.currentNBIndex];
+
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        loadingText.innerText = `Importando página ${i} de ${pdf.numPages}...`;
+                        const page = await pdf.getPage(i);
+                        
+                        // Ajuste de escala para el canvas de la aplicación (850px ancho)
+                        const viewportBase = page.getViewport({ scale: 1 });
+                        const scale = 850 / viewportBase.width;
+                        const viewport = page.getViewport({ scale: scale });
+
+                        const offscreenCanvas = document.createElement('canvas');
+                        offscreenCanvas.width = viewport.width;
+                        offscreenCanvas.height = viewport.height;
+                        const context = offscreenCanvas.getContext('2d');
+                        
+                        await page.render({ canvasContext: context, viewport: viewport }).promise;
+
+                        const imgData = offscreenCanvas.toDataURL('image/png');
+                        nb.pages.push({
+                            id: Date.now() + i,
+                            title: `${file.name} - Pág ${i}`,
+                            text: '',
+                            canvas: imgData,
+                            template: 'none'
+                        });
+                    }
+                    this.currentPageIndex = nb.pages.length - 1;
+                    this.loadPage();
+                } catch (err) {
+                    console.error(err);
+                }
+                overlay.style.display = 'none';
+                e.target.value = '';
+            },
+
+            handleImageUpload(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const imgHtml = `<img src="${ev.target.result}" style="max-width:100%; border-radius:8px; margin:10px 0;">`;
+                    this.exec('insertHTML', imgHtml);
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            },
+
+            insertTaskList() {
+                let html = `<div class="task-box" contenteditable="false"><h3>Lista de Tareas</h3><div style="padding:10px 0;">`;
+                for(let i=1; i<=10; i++) {
+                    html += `
+                        <div class="task-item">
+                            <input type="checkbox" id="task-${Date.now()}-${i}">
+                            <span contenteditable="true">Tarea ${i}</span>
+                        </div>`;
+                }
+                html += `</div></div><p>&nbsp;</p>`;
+                this.exec('insertHTML', html);
+            },
+
+            toggleDarkMode() {
+                document.body.classList.toggle('dark-mode');
+            },
+
+            insertDate() {
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                const today = new Date().toLocaleDateString('es-ES', options);
+                this.exec('insertHTML', `<span style="font-weight:bold; color:var(--accent-color)">📅 ${today}</span>&nbsp;`);
+            },
+
+            deleteCurrentPage() {
+                const nb = this.db.notebooks[this.currentNBIndex];
+                if (nb.pages.length <= 1) {
+                    alert("No puedes borrar la única página del cuaderno.");
+                    return;
+                }
+                if (confirm("¿Estás seguro de que quieres borrar esta página?")) {
+                    nb.pages.splice(this.currentPageIndex, 1);
+                    this.currentPageIndex = Math.max(0, this.currentPageIndex - 1);
+                    this.loadPage();
+                    this.saveData();
                 }
             },
 
-            deleteNotebook(idx) {
-                if (this.db.notebooks.length <= 1) return alert("Debes tener al menos un cuaderno.");
-                if (confirm(`¿Borrar el cuaderno "${this.db.notebooks[idx].title}" y todas sus páginas?`)) {
-                    this.db.notebooks.splice(idx, 1);
-                    this.currentNotebook = 0;
-                    this.currentPage = 0;
-                    this.saveData();
-                    this.renderSidebar();
-                    this.openGridView();
+            movePage(idx, direction) {
+                this.saveData();
+                const nb = this.db.notebooks[this.currentNBIndex];
+                const newIdx = idx + direction;
+                if (newIdx >= 0 && newIdx < nb.pages.length) {
+                    const [removed] = nb.pages.splice(idx, 1);
+                    nb.pages.splice(newIdx, 0, removed);
+                    this.currentPageIndex = newIdx;
                     this.loadPage();
                 }
             },
 
-            // --- MODO ESCRITURA ---
-            setWriteMode(mode) {
-                this.writeMode = mode;
-                document.body.className = (this.db.darkMode ? 'dark-mode ' : '') + 'mode-' + mode;
-                document.getElementById('btn-mode-keyboard').className = mode === 'keyboard' ? 'active' : '';
-                document.getElementById('btn-mode-hand').className = mode === 'hand' ? 'active' : '';
+            toggleWidget(id) {
+                const el = document.getElementById(id);
+                el.style.display = (el.style.display === 'block') ? 'none' : 'block';
             },
-
-            handleExport(type) {
-                if (type === 'pdf') this.exportPDF();
-                else if (type === 'word') this.exportWord();
+            dragWidget(e, id) {
+                const el = document.getElementById(id);
+                this.dragData = { el: el, offsetX: e.clientX - el.offsetLeft, offsetY: e.clientY - el.offsetTop };
             },
-
-            setupSmartTasks() {
-                const editor = document.getElementById('rich-text-editor');
-                editor.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        const selection = window.getSelection();
-                        const range = selection.getRangeAt(0);
-                        const node = range.startContainer;
-                        const taskText = node.nodeType === 3 ? node.parentElement.closest('.task-text') : node.closest('.task-text');
-                        
-                        if (taskText) {
-                            e.preventDefault();
-                            const content = taskText.innerText.trim();
-                            const taskItem = taskText.closest('.task-list-item');
-                            const taskContainer = taskText.closest('.task-container');
-
-                            if (content === "") {
-                                taskItem.remove();
-                                if (taskContainer.querySelectorAll('.task-list-item').length === 0) taskContainer.remove();
-                                const p = document.createElement('p');
-                                p.innerHTML = '<br>';
-                                taskContainer.after(p);
-                                const newRange = document.createRange();
-                                newRange.setStart(p, 0);
-                                newRange.collapse(true);
-                                selection.removeAllRanges();
-                                selection.addRange(newRange);
-                            } else {
-                                const newItem = document.createElement('div');
-                                newItem.className = 'task-list-item';
-                                newItem.innerHTML = `<input type="checkbox" class="task-checkbox"><div class="task-text" contenteditable="true"></div>`;
-                                taskItem.after(newItem);
-                                newItem.querySelector('.task-text').focus();
-                            }
-                        }
-                    }
-                });
-            },
-
-            insertTaskBox() {
-                this.exec('insertHTML', `<div class="task-container" contenteditable="false"><div class="task-list-item"><input type="checkbox" class="task-checkbox"><div class="task-text" contenteditable="true"></div></div></div><p><br></p>`);
-                setTimeout(() => {
-                    const t = document.querySelectorAll('.task-text');
-                    if (t.length) t[t.length - 1].focus();
-                }, 100);
-            },
-
-            setupCanvas() {
-                const getCoords = (e) => {
-                    const rect = this.canvas.getBoundingClientRect();
-                    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
-                    const clientY = e.clientY || (e.touches && e.touches[0].clientY);
-                    return { x: clientX - rect.left, y: clientY - rect.top };
-                };
-                const start = (e) => {
-                    if (this.writeMode !== 'hand') return;
-                    const c = getCoords(e);
-                    if (c.x < 80) return; 
-                    this.isDrawing = true;
-                    this.ctx.beginPath();
-                    this.ctx.moveTo(c.x, c.y);
-                    e.preventDefault();
-                };
-                const move = (e) => {
-                    if (!this.isDrawing) return;
-                    const c = getCoords(e);
-                    if (c.x < 80) { this.isDrawing = false; return; }
-                    this.ctx.lineWidth = this.stroke.width;
-                    this.ctx.strokeStyle = this.stroke.color;
-                    this.ctx.lineCap = 'round';
-                    this.ctx.lineJoin = 'round';
-                    this.ctx.globalCompositeOperation = this.tool === 'erase' ? 'destination-out' : 'source-over';
-                    this.ctx.lineTo(c.x, c.y);
-                    this.ctx.stroke();
-                    e.preventDefault();
-                };
-                this.canvas.addEventListener('touchstart', start, { passive: false });
-                this.canvas.addEventListener('touchmove', move, { passive: false });
-                this.canvas.addEventListener('touchend', () => this.isDrawing = false);
-                this.canvas.addEventListener('mousedown', start);
-                this.canvas.addEventListener('mousemove', move);
-                this.canvas.addEventListener('mouseup', () => this.isDrawing = false);
-            },
-
-            resizeCanvas() {
-                const container = document.getElementById('editor-container');
-                const rect = container.getBoundingClientRect();
-                const temp = this.canvas.toDataURL();
-                this.canvas.width = rect.width;
-                this.canvas.height = rect.height;
-                const img = new Image();
-                img.onload = () => this.ctx.drawImage(img, 0, 0);
-                img.src = temp;
-            },
-
-            async exportPDF() {
-                const editor = document.getElementById('rich-text-editor');
-                const title = document.getElementById('page-title-input').value || 'Nota';
-                const wrapper = document.createElement('div');
-                wrapper.style.position = 'relative';
-                wrapper.style.width = '800px'; 
-                wrapper.style.backgroundColor = '#fff';
-                wrapper.style.color = '#000';
-                wrapper.style.padding = '40px 40px 40px 100px';
-                const h1 = document.createElement('h1');
-                h1.innerText = title;
-                wrapper.appendChild(h1);
-                const content = document.createElement('div');
-                content.innerHTML = editor.innerHTML;
-                wrapper.appendChild(content);
-                const drawing = document.createElement('img');
-                drawing.src = this.canvas.toDataURL();
-                drawing.style.position = 'absolute';
-                drawing.style.top = '0';
-                drawing.style.left = '0';
-                drawing.style.width = '100%';
-                drawing.style.height = '100%';
-                drawing.style.pointerEvents = 'none';
-                wrapper.appendChild(drawing);
-                const opt = {
-                    margin: 0,
-                    filename: title + '.pdf',
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2, useCORS: true },
-                    jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
-                };
-                html2pdf().from(wrapper).set(opt).save();
-            },
-
-            saveData() {
-                const nb = this.db.notebooks[this.currentNotebook];
-                if(!nb) return;
-                const page = nb.pages[this.currentPage];
-                if(!page) return;
-                page.text = document.getElementById('rich-text-editor').innerHTML;
-                page.canvas = this.canvas.toDataURL();
-                page.bg = Array.from(document.getElementById('editor-container').classList).find(c => this.backgrounds.includes(c)) || 'bg-lines';
-                localStorage.setItem('mi_libreta_v2', JSON.stringify(this.db));
-            },
-
-            loadPage() {
-                const nb = this.db.notebooks[this.currentNotebook];
-                if(!nb) return;
-                const page = nb.pages[this.currentPage];
-                if(!page) return;
-                document.getElementById('page-title-input').value = page.title || '';
-                document.getElementById('rich-text-editor').innerHTML = page.text || '';
-                const container = document.getElementById('editor-container');
-                container.classList.remove(...this.backgrounds);
-                container.classList.add(page.bg || 'bg-lines');
-                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-                if (page.canvas && page.canvas.length > 100) {
-                    const img = new Image();
-                    img.onload = () => this.ctx.drawImage(img, 0, 0);
-                    img.src = page.canvas;
+            doDrag(e) {
+                if (this.dragData) {
+                    this.dragData.el.style.left = (e.clientX - this.dragData.offsetX) + 'px';
+                    this.dragData.el.style.top = (e.clientY - this.dragData.offsetY) + 'px';
                 }
             },
 
-            renderSidebar() {
-                const list = document.getElementById('notebook-list');
-                list.innerHTML = '';
-                this.db.notebooks.forEach((nb, idx) => {
-                    const item = document.createElement('div');
-                    item.className = `notebook-item ${this.currentNotebook === idx ? 'active' : ''}`;
-                    item.innerHTML = `<div class="notebook-row" onclick="app.selectNB(${idx})"><div class="notebook-color-dot" style="background:${nb.color}"></div><span>${nb.title}</span></div>`;
-                    if (this.currentNotebook === idx) {
-                        const pList = document.createElement('div');
-                        pList.className = 'pages-list';
-                        nb.pages.forEach((p, pIdx) => {
-                            const pItem = document.createElement('div');
-                            pItem.className = `page-item ${this.currentPage === pIdx ? 'active' : ''}`;
-                            pItem.innerHTML = p.title || 'Página';
-                            pItem.onclick = () => { this.currentPage = pIdx; this.renderSidebar(); this.loadPage(); };
-                            pList.appendChild(pItem);
+            calcInput(v) {
+                const s = document.getElementById('calc-screen');
+                if(s.value === '0') s.value = v; else s.value += v;
+            },
+            calcClear() { document.getElementById('calc-screen').value = '0'; },
+            calcSolve() {
+                const s = document.getElementById('calc-screen');
+                try { s.value = eval(s.value); } catch { s.value = 'Error'; }
+            },
+            insertCalc() {
+                const val = document.getElementById('calc-screen').value;
+                this.exec('insertHTML', `<span style="background:#f1f5f9; padding:2px 5px; border-radius:4px; font-family:monospace">Resultado: ${val}</span>&nbsp;`);
+            },
+
+            changeMonth(dir) {
+                this.currentMonth.setMonth(this.currentMonth.getMonth() + dir);
+                this.renderCalendar();
+            },
+
+            renderCalendar() {
+                const grid = document.getElementById('cal-grid');
+                const monthName = document.getElementById('cal-month-name');
+                grid.innerHTML = '';
+                
+                const year = this.currentMonth.getFullYear();
+                const month = this.currentMonth.getMonth();
+                
+                monthName.innerText = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(this.currentMonth);
+                
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const prevMonthDays = new Date(year, month, 0).getDate();
+                
+                const startOffset = (firstDay === 0) ? 6 : firstDay - 1;
+
+                // Días mes anterior
+                for (let i = startOffset; i > 0; i--) {
+                    grid.innerHTML += `<div class="cal-day other-month">${prevMonthDays - i + 1}</div>`;
+                }
+
+                // Días mes actual
+                const today = new Date();
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const isToday = i === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+                    grid.innerHTML += `<div class="cal-day ${isToday ? 'today' : ''}" onclick="app.insertDate()">${i}</div>`;
+                }
+            },
+
+            showCovers() {
+                this.saveData();
+                document.getElementById('editor-view').style.display = 'none';
+                const cv = document.getElementById('covers-view');
+                cv.style.display = 'grid';
+                cv.innerHTML = '';
+                this.db.notebooks.forEach((nb, i) => {
+                    const card = document.createElement('div');
+                    card.className = 'notebook-card';
+                    card.style.borderLeftColor = nb.color;
+                    card.innerHTML = `
+                        <div>
+                            <h2 id="nb-title-${i}">${nb.title}</h2>
+                            <p>${nb.pages.length} páginas</p>
+                        </div>
+                        <div style="display:flex; gap:5px; margin-top:10px; flex-wrap: wrap;">
+                            <button onclick="event.stopPropagation(); app.renameNotebook(${i})">✏️ Renombrar</button>
+                            <button onclick="event.stopPropagation(); app.deleteNotebook(${i})">🗑️ Borrar</button>
+                        </div>
+                    `;
+                    card.onclick = () => { this.currentNBIndex = i; this.currentPageIndex = 0; this.showEditor(); };
+                    cv.appendChild(card);
+                });
+            },
+
+            renameNotebook(idx) {
+                const newName = prompt("Nuevo nombre para el cuaderno:", this.db.notebooks[idx].title);
+                if (newName) {
+                    this.db.notebooks[idx].title = newName;
+                    this.saveData();
+                    this.showCovers();
+                }
+            },
+
+            showEditor() {
+                document.getElementById('covers-view').style.display = 'none';
+                document.getElementById('editor-view').style.display = 'flex';
+                this.loadPage();
+            },
+
+            addNotebook() {
+                const name = prompt("Nombre del nuevo cuaderno:");
+                if (name) {
+                    this.db.notebooks.push({
+                        id: Date.now(), title: name, color: '#3b82f6',
+                        pages: [{ id: Date.now()+1, title: 'Página 1', text: '', canvas: '', template: 'lines' }]
+                    });
+                    this.saveData();
+                    this.showCovers();
+                }
+            },
+            deleteNotebook(idx) {
+                if(confirm("¿Borrar este cuaderno y todas sus páginas?")) {
+                    this.db.notebooks.splice(idx, 1);
+                    if (this.db.notebooks.length === 0) {
+                        this.db.notebooks.push({
+                            id: Date.now(), title: 'Mi Cuaderno', color: '#3b82f6',
+                            pages: [{ id: Date.now()+1, title: 'Página 1', text: '', canvas: '', template: 'lines' }]
                         });
-                        item.appendChild(pList);
                     }
+                    this.saveData();
+                    this.showCovers();
+                }
+            },
+
+            addPage() {
+                this.saveData();
+                const nb = this.db.notebooks[this.currentNBIndex];
+                nb.pages.push({ id: Date.now(), title: 'Página ' + (nb.pages.length + 1), text: '', canvas: '', template: 'lines' });
+                this.currentPageIndex = nb.pages.length - 1;
+                this.loadPage();
+            },
+            renderSidebar() {
+                const list = document.getElementById('sidebar-list');
+                list.innerHTML = '';
+                const nb = this.db.notebooks[this.currentNBIndex];
+                nb.pages.forEach((p, pi) => {
+                    const item = document.createElement('div');
+                    item.className = `nav-item ${this.currentPageIndex === pi ? 'active' : ''}`;
+                    item.innerHTML = `
+                        <span onclick="app.selectPage(${pi})">📄 ${p.title || 'Página'}</span>
+                        <div class="nav-controls">
+                            <button onclick="event.stopPropagation(); app.movePage(${pi}, -1)">▲</button>
+                            <button onclick="event.stopPropagation(); app.movePage(${pi}, 1)">▼</button>
+                        </div>
+                    `;
                     list.appendChild(item);
                 });
             },
-
-            manualSave() { this.saveData(); alert("✅ Guardado local"); },
-            selectNB(idx) { this.currentNotebook = idx; this.currentPage = 0; this.renderSidebar(); this.loadPage(); },
-            addPage() { const nb = this.db.notebooks[this.currentNotebook]; nb.pages.push({ id: Date.now(), title: 'Nueva página', text: '', canvas: '', bg: 'bg-lines' }); this.currentPage = nb.pages.length-1; this.renderSidebar(); this.loadPage(); },
-            updatePageTitle(val) { this.db.notebooks[this.currentNotebook].pages[this.currentPage].title = val; this.renderSidebar(); },
-            setTool(t) { this.tool = t; document.getElementById('tool-draw').className = t==='draw'?'active':''; document.getElementById('tool-erase').className = t==='erase'?'active':''; },
-            updateStroke() { this.stroke.color = document.getElementById('stroke-color').value; this.stroke.width = document.getElementById('stroke-width').value; },
-            toggleDarkMode() { this.db.darkMode = !this.db.darkMode; document.body.classList.toggle('dark-mode'); this.saveData(); },
-            cycleBackground() {
-                const c = document.getElementById('editor-container');
-                let idx = this.backgrounds.findIndex(b => c.classList.contains(b));
-                c.classList.remove(...this.backgrounds);
-                c.classList.add(this.backgrounds[(idx + 1) % this.backgrounds.length]);
+            selectPage(idx) {
                 this.saveData();
+                this.currentPageIndex = idx;
+                this.loadPage();
             },
-            exec(cmd, val = null) { document.execCommand(cmd, false, val); },
-            sendEmail() { window.location.href = `mailto:?subject=Nota&body=${encodeURIComponent(document.getElementById('rich-text-editor').innerText)}`; },
-            exportWord() {
-                const html = `<html><head><meta charset='utf-8'></head><body>${document.getElementById('rich-text-editor').innerHTML}</body></html>`;
-                const url = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(html);
-                const l = document.createElement('a'); l.href = url; l.download = 'Nota.doc'; l.click();
+            applyTemplate(type) {
+                document.getElementById('page-wrapper').className = 'page-canvas-wrapper template-' + type;
+                this.db.notebooks[this.currentNBIndex].pages[this.currentPageIndex].template = type;
+                document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
             },
-            clearCurrentPage() { if(confirm("¿Borrar?")) { this.ctx.clearRect(0,0,this.canvas.width, this.canvas.height); document.getElementById('rich-text-editor').innerHTML = ""; this.saveData(); } },
-            
-            async handlePDF(input) {
-                const file = input.files[0]; if (!file) return;
-                const pdf = await pdfjsLib.getDocument(await file.arrayBuffer()).promise;
-                for (let i = 1; i <= pdf.numPages; i++) {
-                    const page = await pdf.getPage(i);
-                    const vp = page.getViewport({ scale: 1.2 });
-                    const can = document.createElement('canvas');
-                    can.height = vp.height; can.width = vp.width;
-                    await page.render({ canvasContext: can.getContext('2d'), viewport: vp }).promise;
-                    this.exec('insertHTML', `<img src="${can.toDataURL()}" style="max-width:100%;"><br>`);
-                }
+            setWriteMode(m) {
+                this.writeMode = m;
+                document.body.className = `mode-${m} ${document.body.classList.contains('dark-mode') ? 'dark-mode' : ''}`;
+                document.querySelectorAll('.toolbar-group button').forEach(b => b.classList.remove('active'));
+                const btn = document.getElementById(`btn-mode-${m}`);
+                if(btn) btn.classList.add('active');
             },
-            handleImage(i) {
-                const f = i.files[0]; if(f) {
-                    const r = new FileReader();
-                    r.onload = (e) => this.exec('insertHTML', `<img src="${e.target.result}" style="max-width:80%;"><br>`);
-                    r.readAsDataURL(f);
-                }
+            setStrokeWidth(w) { this.stroke.width = w; this.setWriteMode('hand'); },
+            updateStroke() { this.stroke.color = document.getElementById('stroke-color').value; },
+            exec(c, v=null) { document.execCommand(c, false, v); },
+            toggleDrop(id) { 
+                const el = document.getElementById(id);
+                const isOpen = el.classList.contains('open');
+                document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+                if(!isOpen) el.classList.add('open');
+            },
+            toggleSidebar() { document.body.classList.toggle('sidebar-collapsed'); },
+            updatePageTitle(val) { 
+                this.db.notebooks[this.currentNBIndex].pages[this.currentPageIndex].title = val;
+                this.renderSidebar(); 
+            },
+            exportPDF() {
+                this.saveData();
+                html2pdf().from(document.getElementById('page-wrapper')).save('cuaderno_pagina.pdf');
             }
         };
 
